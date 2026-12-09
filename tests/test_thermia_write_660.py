@@ -68,3 +68,67 @@ def test_lyckad_skrivning(pump, monkeypatch):
     ok.isError.return_value = False
     monkeypatch.setattr(pump, "_get_client", lambda: _client(result=ok))
     assert pump._write_holding(13, 600) is True
+def _error_res(code):
+    res = MagicMock()
+    res.isError.return_value = True
+    res.exception_code = code
+    return res
+
+
+def _sequence_client(pump, monkeypatch, outcomes):
+    """outcomes: lista av svar/undantag per försök. Returnerar anropslistan."""
+    calls = []
+
+    def make():
+        outcome = outcomes[min(len(calls), len(outcomes) - 1)]
+        calls.append(outcome)
+        if isinstance(outcome, Exception):
+            return _client(exc=outcome)
+        return _client(result=outcome)
+
+    monkeypatch.setattr(pump, "_get_client", make)
+    return calls
+
+
+def test_connect_exception_ar_drift_inte_krasch(pump, monkeypatch, capsys):
+    """pymodbus connect() kan kasta i stället för False: ⚠️, inte propagera (#660)."""
+    class Boom:
+        def __init__(self, *a, **kw):
+            pass
+
+        def connect(self):
+            raise ConnectionError("gateway borta")
+
+        def close(self):
+            raise OSError("redan stängd")
+
+    monkeypatch.setattr(pump, "ModbusTcpClient", Boom)
+    assert pump._write_holding(13, 600) is False
+    out = capsys.readouterr().out
+    assert "⚠️" in out and "❌" not in out
+
+
+def test_definitiv_avvisning_utan_retry(pump, monkeypatch, capsys):
+    calls = _sequence_client(pump, monkeypatch, [_error_res(3)])  # otillåtet värde
+    assert pump._write_holding(13, 600) is False
+    assert len(calls) == 1  # samma svar varje försök – ingen retry-spam
+    out = capsys.readouterr().out
+    assert "❌ Husdata: Värmepumpen avvisade" in out
+
+
+def test_upptagen_pump_ar_transient(pump, monkeypatch, capsys):
+    calls = _sequence_client(pump, monkeypatch, [_error_res(6)])  # upptagen
+    assert pump._write_holding(13, 600) is False
+    assert len(calls) == 3
+    out = capsys.readouterr().out
+    assert "⚠️" in out and "❌" not in out
+
+
+def test_avvisning_sedan_natverksfel_klassas_efter_sista_forsoket(pump, monkeypatch, capsys):
+    calls = _sequence_client(
+        pump, monkeypatch, [_error_res(4), OSError("x"), OSError("x")]
+    )
+    assert pump._write_holding(13, 600) is False
+    assert len(calls) == 3
+    out = capsys.readouterr().out
+    assert "⚠️ Husdata: Kunde inte skriva" in out and "❌" not in out
