@@ -18,6 +18,10 @@ Det här är steg 5c av uppdelningen av EnergyWizard (planen finns i Core: `docs
 
 En ändring räknas som levererad först när Core-PR:en är mergad. Behöver en ändring både en ny värdfunktion i Core och en drivrutin: lägg först till värdfunktionen i Core (valfri, bakåtkompatibel), därefter använder drivrutinen den.
 
+## Egna FTW-drivrutiner
+
+Sourcefuls Lua-drivrutiner följer med Core (`smartbox/ftw_drivers/`). En installation kan dessutom lägga egna `.lua`-filer i mappen som `EW_FTW_USER_DRIVERS` pekar ut (som HA-tillägg `addon_configs/<slug>/ftw_drivers`) och välja dem som `ftw.driver` utan ny release. En inbyggd drivrutin med samma namn går före, länkar och filer över 1 MB hoppas över, och styrning kräver `control_unverified: true`. Lua-sandlådan i `lua_host.py` stänger ute filer, processer, `load` och all åtkomst till Python.
+
 ## Tester
 
 ```
