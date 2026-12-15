@@ -59,7 +59,8 @@ class FakeHA:
 
 @pytest.fixture(autouse=True)
 def fake_host():
-    host.bind(homeassistant=FakeHA(), hot_water_observation=types.SimpleNamespace(temperature=lambda *a, **k: None))
+    host.bind(homeassistant=FakeHA(), hot_water_observation=types.SimpleNamespace(temperature=lambda *a, **k: None),
+              pump_shadow=types.SimpleNamespace(allowed=lambda hp: True))
     yield
     host.unbind()
 
