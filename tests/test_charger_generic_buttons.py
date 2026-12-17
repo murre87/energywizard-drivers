@@ -65,3 +65,12 @@ def test_utan_knappar_som_forut(ha):
 ])
 def test_sungrow_status(raw, expected):
     assert normalize_status(raw) == expected
+
+
+def test_has_current_limit():
+    """EW-Z9HDB: systemtestet ska kunna namnge saknad strömgräns-entitet."""
+    assert GenericChargerDriver("ev", {"switch": "switch.x"}).has_current_limit is False
+    assert GenericChargerDriver("ev", ENT).has_current_limit is True
+    d = GenericChargerDriver("ev", {"switch": "switch.x"},
+                             current_limit_service={"service": "zaptec.set_current", "field": "max_current"})
+    assert d.has_current_limit is True
