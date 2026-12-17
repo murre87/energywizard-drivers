@@ -120,6 +120,7 @@ def test_skrivning_till_ratt_atria_register(pump, monkeypatch):
     assert pump.set_water_stop_temp(58) is True     # -> 14
     assert pump.set_operating_mode(1) is True       # -> 15
     assert written == [(16, 215), (14, 580), (15, 10)]
-    # Utanför pumpens intervall stoppas före skrivning.
-    assert pump.set_room_temp(350) is False
-    assert len(written) == 3
+    # #978: utanför pumpens intervall klampas till gränsen (29,0 °C) och skrivs till
+    # rätt Atria-register, i stället för att avvisas med ❌ och ingen skrivning.
+    assert pump.set_room_temp(350) is True
+    assert written[-1] == (16, 290)
