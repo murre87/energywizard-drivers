@@ -19,7 +19,7 @@ def _driver(battery):
     class Dev:
         emits = {"battery": battery}
 
-        def fresh(self):
+        def fresh(self, kind=None, max_age=120):
             return True
     drv._dev = Dev()
     return drv
@@ -49,5 +49,5 @@ def test_ogiltig_soc_nom_fract_ger_ingen_batteriniva(frac):
 
 def test_gammal_avlasning_ger_ingen_batteriniva():
     drv = _driver({"W": -8.0, "SoC_nom_fract": 0.778})
-    drv._dev.fresh = lambda: False
+    drv._dev.fresh = lambda kind=None, max_age=120: False
     assert drv.read_state()["soc_pct"] is None and drv.read_state()["power_w"] is None

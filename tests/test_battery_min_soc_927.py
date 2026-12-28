@@ -13,7 +13,7 @@ def _ftw(battery):
     class Dev:
         emits = {"battery": battery}
 
-        def fresh(self):
+        def fresh(self, kind=None, max_age=120):
             return True
     drv._dev = Dev()
     return drv
